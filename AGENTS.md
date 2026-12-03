@@ -29,7 +29,8 @@ Guidance for AI coding agents working in this repo. Read this first.
   - serves the built frontend, so it deploys as one container
 - **Providers:** behind a `Provider` interface so sources are swappable:
   - **Iconify** public API (`https://api.iconify.design`), documented search and SVG endpoints
-  - **thesvg.org**, which looks promising for AWS/Azure architecture icons. Its public API access and license are **unconfirmed**. Verify before depending on it, and do not guess endpoints.
+  - **thesvg** (primary for cloud icons). Checked 2026-12-03: no search API; static index and SVG files, fetched from jsDelivr at a pinned commit, with GitHub raw as fallback (jsDelivr returns 403 for some files). Labels: AWS CC BY-ND 2.0, GCP Apache-2.0, Azure MIT. **The Azure label conflicts with Microsoft's terms** (diagrams, training, documentation only). Do not commit icons; review terms before any wider release.
+  - Iconify's SVG endpoint reprocesses icons, so it is limited to `logos` and `devicon`, which supplement thesvg.
   - Official vendor sets (Azure, GCP, AWS) are the long-term source of truth, but not needed for the demo.
 - **Deploy target:** Cloud Run (container). Keep the app stateless and listening on `$PORT`.
 
@@ -44,7 +45,7 @@ Guidance for AI coding agents working in this repo. Read this first.
     index.ts            # Hono app, routes, static serving
     providers/          # one file per provider, shared Provider interface
     search.ts           # alias resolution + fuzzy search + ranking
-    aliases.json        # shorthand -> canonical service / search terms
+    aliases.json        # shorthand -> service and exact icon ids, grouped aws/azure/gcp/multi
   web/
     index.html
     src/                # React app
@@ -71,8 +72,6 @@ Writing SVG to the clipboard behaves differently across browsers and target apps
 
 ## Commands
 
-Fill in or correct these as the repo takes shape.
-
 ```
 npm install        # install deps
 npm run dev        # frontend + server in dev mode
@@ -80,7 +79,8 @@ npm run build      # build frontend and server
 npm start          # run the production build on $PORT
 npm run lint       # lint
 npm run typecheck  # tsc --noEmit
-npm test           # unit tests (alias + search logic)
+npm test           # unit tests (alias, search, routes)
+npm run check:aliases  # live check that every alias target downloads
 ```
 
 ## Conventions

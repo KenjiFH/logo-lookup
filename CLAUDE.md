@@ -9,7 +9,7 @@ Everything in AGENTS.md applies. This file adds Claude Code specifics.
 - **Demo mode.** Bias toward shipping the end-to-end loop quickly. Don't over-engineer, and don't add anything listed under "Out of scope" in AGENTS.md.
 - **Plan before large changes.** For anything touching more than a couple of files (new provider, search ranking changes, clipboard approach), outline the plan first and confirm.
 - **Run checks before saying you're done:** `npm run typecheck`, `npm run lint`, `npm test`. Report what you ran and the result. If you couldn't run something, say so.
-- **Don't invent facts about upstream services.** Check the provider's real docs or response before coding against an endpoint. For thesvg.org specifically, API access and license are unconfirmed; fetch and read before using it.
+- **Don't invent facts about upstream services.** Check the provider's real docs or response before coding against an endpoint. For thesvg and its license caveat, see AGENTS.md.
 - **Clipboard behavior must be tested, not assumed.** If you can't test in a real browser or target app, say that the paste result is unverified.
 
 ## Priorities (in order)
@@ -67,4 +67,4 @@ Custom subagents live in `.claude/agents/`:
 
 ## Keeping these files current
 
-Update AGENTS.md when commands, structure, or decisions change. In particular, once the thesvg.org API and license are confirmed, record the result there.
+Update AGENTS.md when commands, structure, or decisions change.

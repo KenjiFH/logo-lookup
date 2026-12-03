@@ -1,0 +1,65 @@
+# IconLookup (demo)
+
+Type a shorthand like `aks`, press Enter, and the icon's SVG markup is on your clipboard.
+
+## Run
+
+Needs Node 22 or later and network access (icons are fetched at runtime).
+
+```sh
+npm install
+npm run dev     # http://localhost:5173 (API on 8080)
+```
+
+Production build: `npm run build && npm start`, then http://localhost:8080.
+
+Checks: `npm run typecheck`, `npm run lint`, `npm test`. `npm run check:aliases` also downloads every alias target to confirm it exists (needs network).
+
+Keys: arrows to select, Enter or click to copy, Esc to clear.
+
+## Environment variables
+
+| Name | Default | Purpose |
+|---|---|---|
+| `PORT` | `8080` | Server port. Leave at 8080 for `npm run dev`, which proxies there. |
+| `THESVG_REF` | pinned commit | thesvg git ref to fetch the index and icons from. |
+
+## Adding aliases
+
+Edit `server/aliases.json`. It has four groups: `aws`, `azure`, `gcp` and `multi`.
+
+```json
+"aks": { "service": "Azure Kubernetes Service", "clouds": ["azure"], "icons": ["thesvg:azure-kubernetes-services"] }
+```
+
+- Keys are lowercase, unique across all groups and sorted within a group.
+- `icons` are exact ids, most likely first: `thesvg:<slug>` or `iconify:<logos|devicon>:<name>`.
+- Run `npm test` and `npm run check:aliases` afterwards.
+
+## Deploy to Cloud Run
+
+```sh
+gcloud run deploy icon-lookup --source . --region <region> --no-allow-unauthenticated
+```
+
+This command has not been run yet. The service is private as written; read the licensing notes before making it public (`--allow-unauthenticated`).
+
+## Icon sources and licensing
+
+No icons are stored in this repo. The server fetches and caches them in memory.
+
+| Source | Used for | License as labelled |
+|---|---|---|
+| [thesvg](https://github.com/glincker/thesvg) via jsDelivr, GitHub raw as fallback | AWS, Azure, GCP and brand icons | AWS: CC BY-ND 2.0, Azure: MIT, GCP: Apache-2.0 |
+| [Iconify](https://iconify.design) | Extra results from `logos` and `devicon` | CC0-1.0, MIT |
+
+- **Azure label conflict:** [Microsoft's terms](https://learn.microsoft.com/en-us/azure/architecture/icons/) permit these icons in architecture diagrams, training material and documentation only, and forbid cropping, flipping, rotating or distorting them. Do not rely on the "MIT" label.
+- thesvg is a third-party mirror and may lag the vendors' current sets. It was not compared byte for byte with the vendor downloads.
+- Iconify serves its own processed copy of an icon, not the original file. We request `?height=none` and pass the response through.
+- Trademarks belong to their owners. Review all terms before any use beyond this demo.
+
+## Known limits
+
+- Paste into Excalidraw and Figma/FigJam is untested. See `docs/spike-clipboard.md`.
+- Only SVG markup is copied, as `text/plain`.
+- No icon found for Microsoft Entra ID or Azure Container Apps as a service.
