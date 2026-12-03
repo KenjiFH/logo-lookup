@@ -46,3 +46,17 @@ export async function copySvg(url: string): Promise<void> {
   }
   return navigator.clipboard.writeText(await entry.promise);
 }
+
+/**
+ * Copy an icon that is not known yet (Enter pressed while searching). Call directly from the
+ * key handler: the clipboard gets a promise, which keeps the user gesture.
+ */
+export async function copySvgWhenKnown(url: Promise<string>): Promise<void> {
+  if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
+    throw new Error("Still searching. Press Enter again.");
+  }
+  const blob = url
+    .then((known) => load(known).promise)
+    .then((text) => new Blob([text], { type: "text/plain" }));
+  return navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })]);
+}

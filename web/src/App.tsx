@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import type { Icon } from "../../server/providers/types";
-import { copySvg, prefetchSvg } from "./clipboard";
-import { useSearch } from "./useSearch";
+import { copySvg, copySvgWhenKnown, prefetchSvg } from "./clipboard";
+import { fetchSearch, useSearch } from "./useSearch";
 
 const EXAMPLES = ["aks", "eks", "gke", "s3", "cosmos", "lb"];
 const CLOUD_NAMES = { aws: "AWS", azure: "Azure", gcp: "GCP" } as const;
@@ -78,6 +78,28 @@ export function App() {
     }
   }
 
+  /** Enter pressed before results arrived: copy the top result of the current query. */
+  async function copyTopResult() {
+    const id = ++copyCount.current;
+    setFeedback(undefined);
+    let found: Icon | undefined;
+    const url = fetchSearch(query).then((data) => {
+      found = data.results[0];
+      if (!found) throw new Error("No icon found.");
+      return found.svgUrl;
+    });
+    url.catch(() => {}); // Reported through the copy below.
+    try {
+      await copySvgWhenKnown(url);
+      if (id !== copyCount.current || !found) return;
+      setFeedback({ kind: "copied", message: `Copied ${found.title} as SVG markup`, iconId: found.id });
+    } catch (error) {
+      if (id !== copyCount.current) return;
+      const reason = error instanceof Error ? error.message : "The browser refused the write.";
+      setFeedback({ kind: "error", message: `Nothing copied. ${reason}`, iconId: "" });
+    }
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.nativeEvent.isComposing) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -89,8 +111,10 @@ export function App() {
     if (event.key === "Enter") {
       event.preventDefault();
       // Never copy a result that belongs to a previous query.
+      if (event.repeat || !query) return;
       const icon = fresh ? results[selected] : undefined;
-      if (icon && !event.repeat) void copy(icon);
+      if (icon) void copy(icon);
+      else if (!fresh) void copyTopResult();
       return;
     }
 
@@ -122,7 +146,7 @@ export function App() {
 
   const warnings = fresh ? (search.data?.warnings ?? []) : [];
   const suggestions = fresh ? (search.data?.suggestions ?? []) : [];
-  const empty = fresh && search.data !== undefined && results.length === 0;
+  const empty = fresh && search.data !== undefined && results.length === 0 && warnings.length === 0;
 
   return (
     <main onMouseDown={keepFocus}>
@@ -169,13 +193,16 @@ export function App() {
 
       {warnings.map((warning) => (
         <div className="notice warning" key={warning}>
-          {warning}
+          {warning}{" "}
+          <button type="button" tabIndex={-1} onClick={() => setAttempt((n) => n + 1)}>
+            Retry
+          </button>
         </div>
       ))}
 
       {empty && <p className="notice">No icons found for "{query}". Try a full service name.</p>}
 
-      {suggestions.length > 0 && <Chips label="Did you mean" terms={suggestions} onPick={changeQuery} />}
+      {suggestions.length > 0 && warnings.length === 0 && <Chips label="Did you mean" terms={suggestions} onPick={changeQuery} />}
 
       <ul id="results" ref={gridRef} className={fresh ? "grid" : "grid stale"} role="listbox">
         {results.map((icon, index) => (

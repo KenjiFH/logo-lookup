@@ -4,7 +4,7 @@ Type a shorthand like `aks`, press Enter, and the icon's SVG markup is on your c
 
 ## Run
 
-Needs Node 22 or later and network access (icons are fetched at runtime).
+Needs Node 22.13 or later and network access (icons are fetched at runtime).
 
 ```sh
 npm install

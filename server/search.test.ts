@@ -34,6 +34,18 @@ describe("rankIcons", () => {
     expect(ids("load balancer")[0]).toBe("thesvg:azure-load-balancers");
     expect(ids("rdeis")[0]).toBe("thesvg:redis");
   });
+  it("ranks a name match above a keyword match, and thesvg above Iconify on ties", () => {
+    const iconify: Icon = { ...icon("x", "terraform"), id: "iconify:devicon:terraform", provider: "iconify" };
+    const found = rankIcons(
+      "terraform",
+      [{ ...icon("opentofu", "OpenTofu"), keywords: ["Terraform"] }, iconify, icon("terraform", "terraform")],
+      aliases,
+    ).results.map((i) => i.id);
+    expect(found).toEqual(["thesvg:terraform", "iconify:devicon:terraform", "thesvg:opentofu"]);
+  });
+  it("never suggests the query itself", () => {
+    expect(rankIcons("s3", [], aliases).suggestions).not.toContain("s3");
+  });
   it("suggests aliases on a miss", () => {
     expect(rankIcons("s33", catalog, aliases).suggestions).toContain("s3");
   });

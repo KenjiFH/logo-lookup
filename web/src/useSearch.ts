@@ -10,6 +10,12 @@ export interface SearchState {
   error?: string;
 }
 
+export async function fetchSearch(query: string, signal?: AbortSignal): Promise<SearchResponse> {
+  const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return (await response.json()) as SearchResponse;
+}
+
 /** Debounced search. A newer query aborts the older request. */
 export function useSearch(query: string, attempt: number): SearchState {
   const [state, setState] = useState<SearchState>({ query: "" });
@@ -22,11 +28,7 @@ export function useSearch(query: string, attempt: number): SearchState {
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {
-          signal: controller.signal,
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = (await response.json()) as SearchResponse;
+        const data = await fetchSearch(query, controller.signal);
         if (!controller.signal.aborted) setState({ query, data });
       } catch (error) {
         if (controller.signal.aborted) return;

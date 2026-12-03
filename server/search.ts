@@ -45,13 +45,16 @@ function isOneEditApart(a: string, b: string): boolean {
 }
 
 function score(query: string, icon: Icon): number {
-  const names = [baseName(icon), normalize(icon.title), ...(icon.keywords ?? []).map(normalize)];
-  const words = [...new Set([...names, icon.cloud ?? ""].join(" ").split(" ").filter(Boolean))];
+  const names = [baseName(icon), normalize(icon.title)];
+  const keywords = (icon.keywords ?? []).map(normalize);
+  const words = [...new Set([...names, ...keywords, icon.cloud ?? ""].join(" ").split(" ").filter(Boolean))];
   const tokens = query.split(" ");
 
   let points = 0;
   if (names.includes(query)) points = 100;
   else if (names.some((n) => n.startsWith(query))) points = 80;
+  // Keywords rank below names: OpenTofu lists "Terraform" but is not Terraform.
+  else if (keywords.includes(query)) points = 75;
   else if (tokens.every((t) => words.includes(t))) points = 70;
   else if (tokens.every((t) => words.some((w) => w.startsWith(t)))) points = 60;
   else if (query.length > 2 && names.some((n) => n.includes(query))) points = 40;
@@ -61,12 +64,13 @@ function score(query: string, icon: Icon): number {
   // Architecture service icons first; AWS sub-resource icons last.
   if (icon.id.includes(":aws-res-")) points -= 15;
   else if (icon.cloud) points += 5;
+  // Shorter names win, except between sources with the same name.
   return points - baseName(icon).length / 100;
 }
 
 function suggest(query: string, keys: string[]): string[] {
   return keys
-    .filter((k) => k.startsWith(query.slice(0, 2)) || isOneEditApart(query, k))
+    .filter((k) => k !== query && (k.startsWith(query.slice(0, 2)) || isOneEditApart(query, k)))
     .sort((a, b) => Number(isOneEditApart(query, b)) - Number(isOneEditApart(query, a)))
     .slice(0, 5);
 }
@@ -86,7 +90,13 @@ export function rankIcons(query: string, catalog: Icon[], aliases: AliasFile): R
     .filter((icon) => !pinnedIds.has(icon.id))
     .map((icon) => ({ icon, points: score(q, icon) }))
     .filter((m) => m.points > 0)
-    .sort((a, b) => b.points - a.points || a.icon.id.localeCompare(b.icon.id));
+    .sort(
+      (a, b) =>
+        b.points - a.points ||
+        // thesvg is the primary source (its ids sort after "iconify:").
+        b.icon.provider.localeCompare(a.icon.provider) ||
+        a.icon.id.localeCompare(b.icon.id),
+    );
 
   const strong = pinned.length > 0 || (scored[0]?.points ?? 0) >= WEAK_SCORE;
   return {
