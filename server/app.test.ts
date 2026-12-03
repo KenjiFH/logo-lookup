@@ -23,6 +23,13 @@ describe("routes", () => {
     expect(body.results[0]?.id).toBe("thesvg:redis");
     expect(body.warnings).toHaveLength(1);
   });
+  it("does not wait for a provider that is too slow", async () => {
+    const stuck: Provider = { ...broken, search: () => new Promise<never>(() => {}) };
+    const response = await createApp([working, stuck], { searchDeadlineMs: 5 }).request("/api/search?q=redis");
+    const body = (await response.json()) as SearchResponse;
+    expect(body.results[0]?.id).toBe("thesvg:redis");
+    expect(body.warnings).toHaveLength(1);
+  });
   it("passes SVG bytes through unchanged", async () => {
     const response = await app.request("/api/icon/thesvg/redis.svg");
     expect(response.headers.get("content-type")).toBe("image/svg+xml");

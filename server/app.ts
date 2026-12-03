@@ -7,7 +7,15 @@ import { flattenAliases, normalize, rankIcons, type AliasFile } from "./search.j
 
 const aliases = aliasData as unknown as AliasFile; // JSON widens clouds to string[]; shape is tested.
 
-export function createApp(providers: Provider[] = [thesvg, iconify]): Hono {
+/** Rejects after `ms`. The work itself keeps running, so a cached load can still finish. */
+function withDeadline<T>(work: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`no answer within ${ms}ms`)), ms);
+    work.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+}
+
+export function createApp(providers: Provider[] = [thesvg, iconify], { searchDeadlineMs = 3000 } = {}): Hono {
   const app = new Hono();
   // Iconify alias targets need no search call, so they resolve even if its search is down.
   const pinnedIconify = [...flattenAliases(aliases).values()]
@@ -20,7 +28,7 @@ export function createApp(providers: Provider[] = [thesvg, iconify]): Hono {
     const warnings: string[] = [];
     const catalog: Icon[] = [...pinnedIconify];
     if (query) {
-      const found = await Promise.allSettled(providers.map((p) => p.search(query)));
+      const found = await Promise.allSettled(providers.map((p) => withDeadline(p.search(query), searchDeadlineMs)));
       found.forEach((result, i) => {
         if (result.status === "fulfilled") catalog.push(...result.value);
         else {

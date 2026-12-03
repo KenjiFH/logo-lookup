@@ -60,6 +60,7 @@ No icons are stored in this repo. The server fetches and caches them in memory.
 
 ## Known limits
 
+- Search gives each source 3s, then shows a warning and Retry. Copying a single icon can still take up to 16s if the source is not responding.
 - Paste into Excalidraw and Figma/FigJam is untested. See `docs/spike-clipboard.md`.
 - Only SVG markup is copied, as `text/plain`.
 - No icon found for Microsoft Entra ID or Azure Container Apps as a service.
