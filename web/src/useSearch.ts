@@ -1,0 +1,45 @@
+import { useEffect, useState } from "react";
+import type { SearchResponse } from "../../server/providers/types";
+
+const DEBOUNCE_MS = 150;
+
+export interface SearchState {
+  /** The input value (trimmed) that produced data or error. */
+  query: string;
+  data?: SearchResponse;
+  error?: string;
+}
+
+/** Debounced search. A newer query aborts the older request. */
+export function useSearch(query: string, attempt: number): SearchState {
+  const [state, setState] = useState<SearchState>({ query: "" });
+
+  useEffect(() => {
+    if (!query) {
+      setState({ query: "" });
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = (await response.json()) as SearchResponse;
+        if (!controller.signal.aborted) setState({ query, data });
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        const reason = error instanceof Error ? error.message : "unknown error";
+        setState({ query, error: `Search failed (${reason}). Is the server running?` });
+      }
+    }, DEBOUNCE_MS);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, attempt]);
+
+  return state;
+}

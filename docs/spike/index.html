@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SVG clipboard spike</title>
+<style>
+  body { font: 14px system-ui, sans-serif; margin: 24px; max-width: 900px; }
+  section { border: 1px solid #ccc; border-radius: 8px; padding: 12px; margin: 12px 0; }
+  .previews { display: flex; gap: 16px; margin: 8px 0; }
+  .previews img { width: 96px; height: 96px; object-fit: contain;
+    background: repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+  button { margin-right: 8px; padding: 6px 10px; }
+  #status, #inspect { background: #f3f3f3; padding: 12px; white-space: pre-wrap; word-break: break-all; }
+  #status { position: sticky; top: 0; }
+  #paste { border: 2px dashed #888; padding: 20px; }
+</style>
+</head>
+<body>
+<h1>SVG clipboard spike</h1>
+<p id="env"></p>
+<div id="status">Loading icons...</div>
+<div id="icons"></div>
+<h2>Clipboard inspector (optional)</h2>
+<div id="paste" tabindex="0">Click here, then press Cmd+V to see what is on the clipboard.</div>
+<div id="inspect"></div>
+
+<script>
+const BASE = 'https://cdn.jsdelivr.net/gh/glincker/thesvg@2edbd11e7706d7c4b0b5cc0f9fd638a1830f76e4/public/icons/';
+const ICONS = [
+  ['A. Azure AKS (18x18, gradients)', BASE + 'azure-kubernetes-services/default.svg'],
+  ['B. AWS S3 (64px)', BASE + 'aws-amazon-simple-storage-service/default.svg'],
+  ['C. GCP GKE (24px, CSS classes)', BASE + 'gcp-google-kubernetes-engine/default.svg'],
+  ['D. AWS EKS, Iconify (no width/height)', 'https://api.iconify.design/logos/aws-eks.svg?height=none'],
+];
+const PNG_LONG_SIDE = 1024;
+const svgSupported = typeof ClipboardItem !== 'undefined' &&
+  typeof ClipboardItem.supports === 'function' && ClipboardItem.supports('image/svg+xml');
+const statusEl = document.getElementById('status');
+const sources = new Map(); // svg text -> label, for the inspector
+
+document.getElementById('env').textContent =
+  'Secure context: ' + window.isSecureContext +
+  ' | image/svg+xml supported: ' + svgSupported +
+  ' | ' + navigator.userAgent;
+
+function log(message) {
+  statusEl.textContent = new Date().toLocaleTimeString() + '  ' + message;
+}
+
+// Rasterizes the untouched SVG; only the canvas size is chosen here.
+async function renderPng(svg) {
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const box = new DOMParser().parseFromString(svg, 'image/svg+xml')
+      .documentElement.getAttribute('viewBox');
+    const parts = box ? box.trim().split(/[\s,]+/).map(Number) : [];
+    const w = parts[2] || img.naturalWidth;
+    const h = parts[3] || img.naturalHeight;
+    const scale = PNG_LONG_SIDE / Math.max(w, h);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(w * scale);
+    canvas.height = Math.round(h * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const cornerAlpha = ctx.getImageData(0, 0, 1, 1).data[3];
+    const blob = await new Promise((resolve, reject) =>
+      canvas.toBlob(b => b ? resolve(b) : reject(new Error('toBlob failed')), 'image/png'));
+    return { blob, info: canvas.width + 'x' + canvas.height + ', top-left alpha ' + cornerAlpha };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+// write() is called directly in the click handler, with no await before it.
+function addButton(parent, label, name, write) {
+  const button = document.createElement('button');
+  button.textContent = label;
+  button.onclick = () => {
+    const fail = e => log('FAILED ' + label + ' / ' + name + ': ' + e.name + ': ' + e.message);
+    try {
+      write().then(() => log('Copied ' + label + ' / ' + name + '. Now paste into the target.'), fail);
+    } catch (e) {
+      fail(e);
+    }
+  };
+  parent.appendChild(button);
+  return button;
+}
+
+async function addIcon([name, url], section) {
+  section.innerHTML = '<h3></h3><div class="previews"></div><p></p><div></div>';
+  const [title, previews, info, buttons] = section.children;
+  title.textContent = name;
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const svg = await response.text();
+    sources.set(svg, name);
+
+    const preview = (blob, alt) => {
+      const img = new Image();
+      img.src = URL.createObjectURL(blob);
+      img.alt = img.title = alt;
+      previews.appendChild(img);
+    };
+    preview(new Blob([svg], { type: 'image/svg+xml' }), 'SVG source');
+    info.textContent = svg.length + ' characters';
+
+    addButton(buttons, '1: text/plain', name, () => navigator.clipboard.writeText(svg));
+
+    const svgButton = addButton(buttons, '2: image/svg+xml', name, () =>
+      navigator.clipboard.write([new ClipboardItem({
+        'image/svg+xml': new Blob([svg], { type: 'image/svg+xml' }),
+      })]));
+    if (!svgSupported) {
+      svgButton.disabled = true;
+      svgButton.textContent += ' (not supported)';
+    }
+
+    try {
+      const png = await renderPng(svg);
+      preview(png.blob, 'PNG render');
+      info.textContent += ' | PNG ' + png.info;
+      addButton(buttons, '3: PNG', name, () =>
+        navigator.clipboard.write([new ClipboardItem({ 'image/png': png.blob })]));
+    } catch (e) {
+      info.textContent += ' | PNG render FAILED: ' + e.message;
+    }
+  } catch (e) {
+    info.textContent = 'Load FAILED: ' + e.message;
+  }
+}
+
+Promise.all(ICONS.map(icon => {
+  const section = document.createElement('section');
+  document.getElementById('icons').appendChild(section);
+  return addIcon(icon, section);
+})).then(() => log('Ready. Click a copy button.'));
+
+document.getElementById('paste').addEventListener('paste', event => {
+  event.preventDefault();
+  const data = event.clipboardData;
+  const text = data.getData('text/plain');
+  let out = 'Types: ' + (Array.from(data.types).join(', ') || '(none)');
+  if (text) {
+    out += '\ntext/plain: ' + text.length + ' characters, ' +
+      (sources.has(text) ? 'identical to ' + sources.get(text) : 'NOT identical to any source') +
+      '\n' + text.slice(0, 200);
+  }
+  for (const file of data.files) out += '\nFile: ' + file.type + ', ' + file.size + ' bytes';
+  document.getElementById('inspect').textContent = out;
+});
+</script>
+</body>
+</html>

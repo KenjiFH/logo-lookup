@@ -1,0 +1,155 @@
+:root {
+  color-scheme: light dark;
+  --border: light-dark(#d8dce2, #373c45);
+  --muted: light-dark(#5b6472, #a2abb8);
+  --accent: light-dark(#1d5fd1, #7aa7ff);
+  font-family: system-ui, sans-serif;
+  background: light-dark(#f7f8fa, #16181d);
+  color: light-dark(#171a1f, #e8eaee);
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  box-sizing: border-box;
+  min-height: 100vh;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+h1 {
+  font-size: 1.25rem;
+}
+
+header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: light-dark(#f7f8fa, #16181d);
+}
+
+input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 16px;
+  font: inherit;
+  font-size: 1.15rem;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+}
+
+input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.hint,
+.meta {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.feedback {
+  min-height: 1.4em;
+  margin: 4px 0 8px;
+}
+
+.feedback.copied {
+  color: light-dark(#126b36, #6fd39a);
+  font-weight: 600;
+}
+
+.feedback.error {
+  color: light-dark(#b3261e, #ff8a80);
+  font-weight: 600;
+}
+
+.notice {
+  padding: 10px 12px;
+  margin: 0 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.notice.warning {
+  border-color: #c98a00;
+}
+
+.notice.error {
+  border-color: #d93025;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+button {
+  font: inherit;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grid.stale {
+  opacity: 0.5;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 8px;
+  text-align: center;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+  scroll-margin: 180px 0 12px;
+}
+
+.tile[aria-selected="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+/* A light plate keeps dark icons visible in dark mode without touching the SVG. */
+.tile img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  padding: 8px;
+  background: #fff;
+  border-radius: 6px;
+}
+
+.title {
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px 6px;
+  font-size: 0.7rem;
+  color: #fff;
+  background: #126b36;
+  border-radius: 4px;
+}
