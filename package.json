@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json && tsc -p web/tsconfig.json",
     "test": "vitest run",
+    "bench": "tsx server/bench.ts",
     "check:aliases": "tsx server/check-aliases.ts"
   },
   "dependencies": {

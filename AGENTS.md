@@ -81,6 +81,7 @@ npm start          # run the production build on $PORT
 npm run lint       # lint
 npm run typecheck  # tsc --noEmit
 npm test           # unit tests (alias, search, routes)
+npm run bench      # time upstream sources and app requests (network)
 npm run check:aliases  # live check that every alias target downloads
 ```
 

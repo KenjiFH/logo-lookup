@@ -4,9 +4,9 @@ import type { Cloud, Icon, Provider } from "./types.js";
 
 // Pinned so slugs and bytes do not shift. See AGENTS.md for the license caveat.
 const ref = process.env.THESVG_REF ?? "2edbd11e7706d7c4b0b5cc0f9fd638a1830f76e4";
-const BASE = `https://cdn.jsdelivr.net/gh/glincker/thesvg@${ref}`;
+export const BASE = `https://cdn.jsdelivr.net/gh/glincker/thesvg@${ref}`;
 // jsDelivr answers 403 ("package size exceeded") for some uncached files of this large repo.
-const FALLBACK = `https://raw.githubusercontent.com/glincker/thesvg/${ref}`;
+export const FALLBACK = `https://raw.githubusercontent.com/glincker/thesvg/${ref}`;
 
 async function download(path: string): Promise<Response> {
   const primary = await get(`${BASE}${path}`).catch(() => null);

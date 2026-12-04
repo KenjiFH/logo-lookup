@@ -58,6 +58,10 @@ No icons are stored in this repo. The server fetches and caches them in memory.
 - Iconify serves its own processed copy of an icon, not the original file. We request `?height=none` and pass the response through.
 - Trademarks belong to their owners. Review all terms before any use beyond this demo.
 
+## Measuring speed
+
+`npm run bench` times thesvg (jsDelivr and GitHub raw), Iconify, and the app's first and cached requests. It needs network access. Results depend on your connection and on CDN caching, and leave out browser time.
+
 ## Known limits
 
 - Weak matches are hidden when strong ones exist, so a partial word inside a longer name may not appear. Flags and sign-in badges are not searchable.
