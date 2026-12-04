@@ -1,6 +1,6 @@
 # Clipboard spike
 
-Which copy strategy survives pasting an unmodified SVG into diagramming tools. Results are entered only from what a person observed. Nothing has been tested yet.
+Which copy strategy survives pasting an unmodified SVG into diagramming tools. Results are entered only from what a person observed. The matrix below has not been filled in; one report about the app is recorded under Notes.
 
 ## Serve the page
 
@@ -85,7 +85,14 @@ Cell format: pasted / as / look / size.
 
 ## Notes
 
-None yet.
+**2026-12-03, reported by the user, testing the app (not this page).** Target app, browser and OS were not stated.
+
+- Before: AWS icons (for example S3 and Kafka/MSK) pasted as raw XML text.
+- Change: the app now omits the leading `<?xml ...?>` declaration from the copied `text/plain` (commit `6f04cf8`).
+- After: "aws icons paste correctly now".
+- Not reported: editable vector or image, colors, aspect ratio, sharpness, size.
+
+The spike page copies files with the declaration still in place, so it does not reproduce what the app copies.
 
 ## Recommendation
 
