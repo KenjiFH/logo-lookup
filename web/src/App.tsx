@@ -5,6 +5,8 @@ import { fetchSearch, useSearch } from "./useSearch";
 
 const EXAMPLES = ["aks", "eks", "gke", "s3", "cosmos", "lb"];
 const CLOUD_NAMES = { aws: "AWS", azure: "Azure", gcp: "GCP" } as const;
+/** Results fetched ahead of a copy. The rest are fetched when selected or hovered. */
+const PREFETCH_COUNT = 4;
 const SOURCE_NAMES = { thesvg: "thesvg", iconify: "Iconify" } as const;
 
 interface Feedback {
@@ -44,8 +46,13 @@ export function App() {
 
   useEffect(() => {
     setSelected(0);
-    search.data?.results.forEach((icon) => prefetchSvg(icon.svgUrl));
+    search.data?.results.slice(0, PREFETCH_COUNT).forEach((icon) => prefetchSvg(icon.svgUrl));
   }, [search.data]);
+
+  const selectedUrl = results[selected]?.svgUrl;
+  useEffect(() => {
+    if (selectedUrl) prefetchSvg(selectedUrl);
+  }, [selectedUrl]);
 
   useEffect(() => {
     gridRef.current?.children[selected]?.scrollIntoView({ block: "nearest" });
@@ -215,12 +222,13 @@ export function App() {
             aria-selected={index === selected}
             className={index < bestCount ? "tile best" : "tile"}
             title={`Copy ${icon.title}`}
+            onMouseEnter={() => prefetchSvg(icon.svgUrl)}
             onClick={() => {
               setSelected(index);
               void copy(icon);
             }}
           >
-            <img src={icon.svgUrl} alt="" />
+            <img loading="lazy" src={icon.svgUrl} alt="" />
             <span className="title">{icon.title}</span>
             <span className="meta">
               {icon.cloud ? CLOUD_NAMES[icon.cloud] : "Generic"} · {icon.license}
