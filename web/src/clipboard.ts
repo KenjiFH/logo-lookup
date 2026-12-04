@@ -7,6 +7,7 @@ interface Entry {
   promise: Promise<string>;
 }
 
+const MAX_ENTRIES = 100;
 const cache = new Map<string, Entry>();
 
 function load(url: string): Entry {
@@ -22,6 +23,8 @@ function load(url: string): Entry {
     }),
   };
   cache.set(url, entry);
+  // Drop the oldest; it is simply fetched again if needed.
+  if (cache.size > MAX_ENTRIES) cache.delete(cache.keys().next().value as string);
   // Forget failures so the next attempt fetches again.
   entry.promise.catch(() => cache.delete(url));
   return entry;
