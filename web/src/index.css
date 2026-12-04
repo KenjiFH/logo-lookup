@@ -123,6 +123,12 @@ button {
   scroll-margin: 180px 0 12px;
 }
 
+/* Alias targets. Declared before the selection style so selection wins. */
+.tile.best {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
 .tile[aria-selected="true"] {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent);

@@ -3,7 +3,7 @@ import aliasData from "./aliases.json" with { type: "json" };
 import { iconify, iconifyIcon } from "./providers/iconify.js";
 import { thesvg } from "./providers/thesvg.js";
 import type { Icon, Provider, SearchResponse } from "./providers/types.js";
-import { flattenAliases, normalize, rankIcons, type AliasFile } from "./search.js";
+import { findAlias, flattenAliases, normalize, rankIcons, stripFiller, type AliasFile } from "./search.js";
 
 const aliases = aliasData as unknown as AliasFile; // JSON widens clouds to string[]; shape is tested.
 
@@ -28,7 +28,7 @@ export function createApp(providers: Provider[] = [thesvg, iconify], { searchDea
     const warnings: string[] = [];
     const catalog: Icon[] = [...pinnedIconify];
     if (query) {
-      const found = await Promise.allSettled(providers.map((p) => withDeadline(p.search(query), searchDeadlineMs)));
+      const found = await Promise.allSettled(providers.map((p) => withDeadline(p.search(stripFiller(query)), searchDeadlineMs)));
       found.forEach((result, i) => {
         if (result.status === "fulfilled") catalog.push(...result.value);
         else {
@@ -36,6 +36,12 @@ export function createApp(providers: Provider[] = [thesvg, iconify], { searchDea
           warnings.push(`${providers[i]?.id} is unavailable, results may be incomplete.`);
         }
       });
+    }
+    // Every source answered, so an absent alias target means a broken id.
+    if (query && warnings.length === 0) {
+      const known = new Set(catalog.map((icon) => icon.id));
+      const missing = findAlias(query, aliases)?.entry.icons.filter((id) => !known.has(id) && providers.some((p) => id.startsWith(`${p.id}:`)));
+      if (missing?.length) console.warn(`alias "${query}" targets not found:`, missing.join(", "));
     }
     return c.json({ query, warnings, ...rankIcons(query, catalog, aliases) } satisfies SearchResponse);
   });

@@ -185,6 +185,8 @@
     "loadbalancer": {"service": "Load balancer", "clouds": ["aws", "azure", "gcp"], "icons": ["thesvg:aws-elastic-load-balancing", "thesvg:azure-load-balancers", "thesvg:gcp-cloud-load-balancing"]},
     "managed kubernetes": {"service": "Managed Kubernetes", "clouds": ["aws", "azure", "gcp"], "icons": ["thesvg:aws-amazon-elastic-kubernetes-service", "thesvg:azure-kubernetes-services", "thesvg:gcp-google-kubernetes-engine"]},
     "message queue": {"service": "Message queue", "clouds": ["aws", "azure", "gcp"], "icons": ["thesvg:aws-amazon-simple-queue-service", "thesvg:azure-azure-service-bus", "thesvg:gcp-pubsub", "thesvg:azure-storage-queue", "thesvg:aws-amazon-mq"]},
+    "mongo": {"service": "MongoDB", "clouds": ["aws", "azure", "gcp"], "icons": ["thesvg:mongodb"]},
+    "mongodb": {"service": "MongoDB", "clouds": ["aws", "azure", "gcp"], "icons": ["thesvg:mongodb"]},
     "monitoring": {"service": "Monitoring", "clouds": ["aws", "azure", "gcp"], "icons": ["thesvg:aws-amazon-cloudwatch", "thesvg:azure-monitor", "thesvg:gcp-cloud-monitoring"]},
     "mq": {"service": "Message queue", "clouds": ["aws", "azure", "gcp"], "icons": ["thesvg:aws-amazon-simple-queue-service", "thesvg:azure-azure-service-bus", "thesvg:gcp-pubsub", "thesvg:azure-storage-queue", "thesvg:aws-amazon-mq"]},
     "nosql": {"service": "NoSQL database", "clouds": ["aws", "azure", "gcp"], "icons": ["thesvg:aws-amazon-dynamodb", "thesvg:azure-azure-cosmos-db", "thesvg:gcp-firestore"]},

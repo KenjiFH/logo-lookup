@@ -24,6 +24,8 @@ interface IndexEntry {
 }
 
 const CLOUDS: readonly string[] = ["aws", "azure", "gcp"] satisfies Cloud[];
+// Never wanted in an architecture diagram, and they crowd out real matches ("mongo" -> Mongolia).
+const EXCLUDED: readonly string[] = ["flags", "auth-badges"];
 const paths = new Map<string, string>();
 
 const loadIndex = memoize(async () => {
@@ -32,7 +34,7 @@ const loadIndex = memoize(async () => {
   const entries = (await response.json()) as IndexEntry[];
   return entries.flatMap((entry): Icon[] => {
     const path = entry.variants.default;
-    if (!path) return [];
+    if (!path || EXCLUDED.includes(entry.collection ?? "")) return [];
     paths.set(entry.slug, path);
     const cloud = CLOUDS.includes(entry.collection ?? "") ? (entry.collection as Cloud) : undefined;
     return [

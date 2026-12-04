@@ -53,3 +53,43 @@ describe("rankIcons", () => {
     expect(ids("   ")).toEqual([]);
   });
 });
+
+describe("relevance", () => {
+  const table: AliasFile = {
+    ...aliases,
+    multi: {
+      lb: { service: "Load balancer", clouds: ["aws", "azure"], icons: ["thesvg:aws-elb", "thesvg:azure-load-balancers"] },
+    },
+  };
+  const lbs = [icon("aws-elb", "Elastic Load Balancing", "aws"), icon("azure-load-balancers", "Load Balancers", "azure")];
+  const run = (q: string, icons: Icon[]) => rankIcons(q, icons, table);
+  const found = (q: string, icons: Icon[]) => run(q, icons).results.map((i) => i.id);
+
+  it("keeps only strong matches beside an alias hit and counts the targets", () => {
+    const ranked = run("lb", [...lbs, icon("lbry", "LBRY"), icon("my-lbx", "My lbx"), icon("bulb", "Bulb")]);
+    expect(ranked.results.map((i) => i.id)).toEqual(["thesvg:aws-elb", "thesvg:azure-load-balancers", "thesvg:lbry"]);
+    expect(ranked.bestCount).toBe(2);
+  });
+  it("cuts substring matches when a solid one exists, and keeps them otherwise", () => {
+    expect(found("node", [icon("nodejs", "Node.js"), icon("linode", "Linode")])).toEqual(["thesvg:nodejs"]);
+    expect(found("node", [icon("linode", "Linode")])).toEqual(["thesvg:linode"]);
+  });
+  it("limits a cloud-prefixed alias to that cloud and ignores filler words", () => {
+    expect(found("azure lb", lbs)).toEqual(["thesvg:azure-load-balancers"]);
+    expect(found("lb icon", lbs)).toEqual(["thesvg:aws-elb", "thesvg:azure-load-balancers"]);
+    expect(found("redis logo", [icon("redis", "Redis")])).toEqual(["thesvg:redis"]);
+  });
+  it("keeps AWS sub-resource icons below a weaker service match", () => {
+    const icons = [icon("aws-res-gateway-x", "Gateway X", "aws"), icon("azure-app-gateway", "App Gateway", "azure")];
+    expect(found("gateway", icons)).toEqual(["thesvg:azure-app-gateway", "thesvg:aws-res-gateway-x"]);
+  });
+  it("orders a tier by alias target, then Azure and AWS, then GCP, then the rest", () => {
+    const icons = [
+      icon("queue", "Queue x"),
+      icon("gcp-queue", "Queue x", "gcp"),
+      icon("azure-queue", "Queue x", "azure"),
+      icon("aws-elb", "Queue x", "aws"),
+    ];
+    expect(found("que", icons)).toEqual(["thesvg:aws-elb", "thesvg:azure-queue", "thesvg:gcp-queue", "thesvg:queue"]);
+  });
+});

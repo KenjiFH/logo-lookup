@@ -28,6 +28,8 @@ export interface Provider {
 export interface SearchResponse {
   query: string;
   results: Icon[];
+  /** How many leading results are alias targets, to highlight. */
+  bestCount: number;
   /** Alias keys to try when there are no good results. */
   suggestions: string[];
   /** Human-readable upstream problems; results may be partial. */

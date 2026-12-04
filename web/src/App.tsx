@@ -144,6 +144,7 @@ export function App() {
     setSelected(next);
   }
 
+  const bestCount = search.data?.bestCount ?? 0;
   const warnings = fresh ? (search.data?.warnings ?? []) : [];
   const suggestions = fresh ? (search.data?.suggestions ?? []) : [];
   const empty = fresh && search.data !== undefined && results.length === 0 && warnings.length === 0;
@@ -211,7 +212,7 @@ export function App() {
             id={`result-${index}`}
             role="option"
             aria-selected={index === selected}
-            className="tile"
+            className={index < bestCount ? "tile best" : "tile"}
             title={`Copy ${icon.title}`}
             onClick={() => {
               setSelected(index);
