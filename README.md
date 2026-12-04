@@ -63,6 +63,10 @@ No icons are stored in this repo. The server fetches and caches them in memory.
 
 `npm run bench` times thesvg (jsDelivr and GitHub raw), Iconify, and the app's first and cached requests. It needs network access. Results depend on your connection and on CDN caching, and leave out browser time.
 
+## Company words
+
+`msft`, `ms` or `microsoft` (Azure), `amzn` or `amazon` (AWS) and `goog` or `google` (GCP) can go in front of any alias, such as `msft fabric` or `amzn s3`. The table is in `server/search.ts`.
+
 ## Known limits
 
 - Upstream data is checked: invalid index entries are skipped, non-SVG responses are refused, and an invalid `aliases.json` stops the server with a list of problems.

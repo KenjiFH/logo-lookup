@@ -62,6 +62,7 @@ Guidance for AI coding agents working in this repo. Read this first.
 - Support multiple results for ambiguous shorthand (for example `lb` returns the AWS ELB, Azure Load Balancer, and GCP Load Balancing icons).
 - Seed it with the ~50 most common services across AWS, Azure and GCP. Prefer breadth of the common services over completeness.
 - Ranking: alias targets first, weak matches cut when strong ones exist; ties prefer alias targets, then Azure and AWS, then GCP. thesvg's `flags` and `auth-badges` collections are excluded.
+- Company words (`msft`, `amzn`, `goog` and similar) can prefix any alias; they are mapped in `search.ts`, not repeated in `aliases.json`.
 - Any search miss should fall back to fuzzy matching over the provider's results, never an empty page without a hint.
 
 ## Clipboard (known risk, test early)

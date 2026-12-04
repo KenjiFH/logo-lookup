@@ -4,7 +4,7 @@ import { iconify, iconifyIcon } from "./providers/iconify.js";
 import { thesvg } from "./providers/thesvg.js";
 import type { Icon, Provider, SearchResponse } from "./providers/types.js";
 import { validateAliases } from "./validateAliases.js";
-import { findAlias, flattenAliases, normalize, rankIcons, stripFiller, type AliasFile } from "./search.js";
+import { expandCompany, findAlias, flattenAliases, normalize, rankIcons, stripFiller, type AliasFile } from "./search.js";
 
 const problems = validateAliases(aliasData);
 if (problems.length) throw new Error(`Invalid aliases.json:\n${problems.join("\n")}`);
@@ -31,7 +31,7 @@ export function createApp(providers: Provider[] = [thesvg, iconify], { searchDea
     const warnings: string[] = [];
     const catalog: Icon[] = [...pinnedIconify];
     if (query) {
-      const found = await Promise.allSettled(providers.map((p) => withDeadline(p.search(stripFiller(query)), searchDeadlineMs)));
+      const found = await Promise.allSettled(providers.map((p) => withDeadline(p.search(expandCompany(stripFiller(query)).name), searchDeadlineMs)));
       found.forEach((result, i) => {
         if (result.status === "fulfilled") catalog.push(...result.value);
         else {

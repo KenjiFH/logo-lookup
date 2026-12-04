@@ -93,3 +93,38 @@ describe("relevance", () => {
     expect(found("que", icons)).toEqual(["thesvg:aws-elb", "thesvg:azure-queue", "thesvg:gcp-queue", "thesvg:queue"]);
   });
 });
+
+describe("company words", () => {
+  const entry = (cloud: Cloud, ...icons: string[]) => ({ service: "S", clouds: [cloud], icons });
+  const table: AliasFile = {
+    aws: { s3: entry("aws", "thesvg:aws-s3") },
+    azure: { fabric: entry("azure", "thesvg:microsoft-fabric") },
+    gcp: { "google cloud storage": entry("gcp", "thesvg:gcp-storage") },
+    multi: {},
+  };
+  const icons = [
+    icon("aws-s3", "S3", "aws"),
+    icon("fabric", "Fabric"),
+    icon("microsoft-fabric", "Microsoft Fabric"),
+    icon("microsoft", "Microsoft"),
+    icon("azure-sentinel", "Azure Sentinel", "azure"),
+    icon("gcp-storage", "Storage", "gcp"),
+  ];
+  const run = (q: string) => rankIcons(q, icons, table);
+
+  it.each([
+    ["msft fabric", "microsoft-fabric"],
+    ["ms fabric", "microsoft-fabric"],
+    ["microsoft fabric", "microsoft-fabric"],
+    ["amzn s3", "aws-s3"],
+    ["amazon s3", "aws-s3"],
+    ["google cloud storage", "gcp-storage"],
+    ["msft", "microsoft"],
+    ["msft sentinel", "azure-sentinel"],
+  ])("puts the right icon first for %s", (query, slug) => {
+    expect(run(query).results[0]?.id).toBe(`thesvg:${slug}`);
+  });
+  it("does not apply an alias from another cloud", () => {
+    expect(run("aws fabric").bestCount).toBe(0);
+  });
+});

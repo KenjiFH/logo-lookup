@@ -34,22 +34,48 @@ export function flattenAliases(aliases: AliasFile): Map<string, AliasEntry> {
   return new Map(Object.values(aliases).flatMap((group) => Object.entries(group)));
 }
 
+/** Company words users type in front of a service name. */
+const COMPANIES: Record<string, { name: string; cloud: Cloud }> = {
+  msft: { name: "microsoft", cloud: "azure" },
+  ms: { name: "microsoft", cloud: "azure" },
+  microsoft: { name: "microsoft", cloud: "azure" },
+  amzn: { name: "amazon", cloud: "aws" },
+  amazon: { name: "amazon", cloud: "aws" },
+  goog: { name: "google", cloud: "gcp" },
+  google: { name: "google", cloud: "gcp" },
+};
+
+/** "msft fabric" -> name "microsoft fabric" and cloud form "azure fabric". Others are unchanged. */
+export function expandCompany(query: string): { name: string; cloudForm?: string } {
+  const [first = "", ...rest] = query.split(" ");
+  const company = Object.hasOwn(COMPANIES, first) ? COMPANIES[first] : undefined;
+  if (!company) return { name: query };
+  return {
+    name: [company.name, ...rest].join(" "),
+    cloudForm: rest.length ? [company.cloud, ...rest].join(" ") : undefined,
+  };
+}
+
 /** Drops words such as "icon" that say nothing about which icon is wanted. */
 export function stripFiller(query: string): string {
   const normalized = normalize(query);
   return normalized.split(" ").filter((t) => !FILLER.has(t)).join(" ") || normalized;
 }
 
-/** Exact key first, then without filler words, then "<cloud> <key>" limited to that cloud. */
+/** Exact key first, then without filler words, then "<cloud or company> <key>" for that cloud. */
 export function findAlias(query: string, aliases: AliasFile): { entry: AliasEntry; cloud?: Cloud } | undefined {
   const table = flattenAliases(aliases);
   const cleaned = stripFiller(query);
   const entry = table.get(normalize(query)) ?? table.get(cleaned);
   if (entry) return { entry };
   const [first = "", ...rest] = cleaned.split(" ");
-  if (!Object.hasOwn(CLOUD_RANK, first)) return undefined;
-  const scoped = table.get(rest.join(" "));
-  return scoped && { entry: scoped, cloud: first as Cloud };
+  const cloud = Object.hasOwn(COMPANIES, first)
+    ? COMPANIES[first]?.cloud
+    : Object.hasOwn(CLOUD_RANK, first)
+      ? (first as Cloud)
+      : undefined;
+  const scoped = cloud && table.get(rest.join(" "));
+  return scoped && scoped.clouds.includes(cloud) ? { entry: scoped, cloud } : undefined;
 }
 
 /** Slug without provider, Iconify prefix, or cloud prefix. */
@@ -121,15 +147,21 @@ export function rankIcons(query: string, catalog: Icon[], aliases: AliasFile): R
   const popular = new Set([...table.values()].flatMap((entry) => entry.icons));
   const byId = new Map(catalog.map((icon) => [icon.id, icon]));
   const alias = findAlias(q, aliases);
-  const pinned = (alias?.entry.icons ?? [])
-    .flatMap((id) => byId.get(id) ?? [])
-    .filter((icon) => !alias?.cloud || icon.cloud === alias.cloud);
+  const targets = (alias?.entry.icons ?? []).flatMap((id) => byId.get(id) ?? []);
+  const inCloud = targets.filter((icon) => icon.cloud === alias?.cloud);
+  // Brand icons (Microsoft Fabric, Redis) have no cloud: keep them when the cloud has none of its own.
+  const pinned = alias?.cloud && inCloud.length ? inCloud : targets;
   const pinnedIds = new Set(pinned.map((icon) => icon.id));
 
-  const cleaned = stripFiller(q);
+  const { name, cloudForm } = expandCompany(stripFiller(q));
+  const best = (icon: Icon) => {
+    const named = score(name, icon);
+    const clouded = cloudForm ? score(cloudForm, icon) : named;
+    return clouded.points > named.points ? clouded : named;
+  };
   const scored = [...byId.values()]
     .filter((icon) => !pinnedIds.has(icon.id))
-    .map((icon) => ({ icon, ...score(cleaned, icon) }))
+    .map((icon) => ({ icon, ...best(icon) }))
     .filter((m) => m.tier > 0)
     .sort(
       (a, b) =>
