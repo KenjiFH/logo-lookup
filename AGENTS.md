@@ -14,7 +14,7 @@ Guidance for AI coding agents working in this repo. Read this first.
 
 ## Hard requirements (do not violate)
 
-1. **Native vector SVG only.** Never rasterize, flatten, recolor, crop, rotate, distort, or "remove the background" from an icon. Preserve the original colors, `viewBox`, and aspect ratio. A PNG fallback, if added, is rendered from the unmodified SVG, with transparency.
+1. **Native vector SVG only.** Never rasterize, flatten, recolor, crop, rotate, distort, or "remove the background" from an icon. Preserve the original colors, `viewBox`, and aspect ratio. A PNG fallback, if added, is rendered from the unmodified SVG, with transparency. The one allowed difference: the clipboard text omits a leading XML declaration (`web/src/svgText.ts`), because AWS files carry one and it appears to stop them pasting as icons. The server serves upstream bytes unchanged.
 2. **Shorthand must work.** `aks`, `eks`, `gke`, `s3`, `gcs`, `cosmos`, `sqs`, `k8s`, `pg`, `lb` and similar must resolve to the right icon. This is the core feature. Neither upstream API does it natively, so we own an alias layer (see below).
 3. **Fast and keyboard-first.** The flow is type, arrow keys, Enter, paste. No modals, no signup, no extra clicks. Results should feel instant.
 4. **Respect icon licensing.** Do not modify icons. Do not bundle large third-party icon sets into the repo without confirming the license. Fetch or cache at runtime where possible.

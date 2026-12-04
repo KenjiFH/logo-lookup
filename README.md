@@ -56,6 +56,7 @@ No icons are stored in this repo. The server fetches and caches them in memory.
 - **Azure label conflict:** [Microsoft's terms](https://learn.microsoft.com/en-us/azure/architecture/icons/) permit these icons in architecture diagrams, training material and documentation only, and forbid cropping, flipping, rotating or distorting them. Do not rely on the "MIT" label.
 - thesvg is a third-party mirror and may lag the vendors' current sets. It was not compared byte for byte with the vendor downloads.
 - Iconify serves its own processed copy of an icon, not the original file. We request `?height=none` and pass the response through.
+- Copying removes a leading XML declaration (present on most AWS icons); the drawing is untouched. AWS icons are labelled CC BY-ND, so include this in any license review.
 - Trademarks belong to their owners. Review all terms before any use beyond this demo.
 
 ## Measuring speed

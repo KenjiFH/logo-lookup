@@ -1,5 +1,6 @@
-// Copies the SVG markup exactly as served, as text/plain only.
+// Copies the SVG markup as served, minus any XML declaration, as text/plain only.
 // image/svg+xml and PNG are deliberately left out until the manual spike decides.
+import { forClipboard } from "./svgText";
 
 interface Entry {
   text?: string;
@@ -15,7 +16,7 @@ function load(url: string): Entry {
   const entry: Entry = {
     promise: fetch(url).then(async (response) => {
       if (!response.ok) throw new Error(`Could not download the icon (HTTP ${response.status}).`);
-      const text = await response.text();
+      const text = forClipboard(await response.text());
       entry.text = text;
       return text;
     }),
