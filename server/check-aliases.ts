@@ -2,6 +2,13 @@
 import aliasData from "./aliases.json" with { type: "json" };
 import { iconify } from "./providers/iconify.js";
 import { thesvg } from "./providers/thesvg.js";
+import { validateAliases } from "./validateAliases.js";
+
+const problems = validateAliases(aliasData);
+if (problems.length) {
+  console.error("Invalid aliases.json:", problems);
+  process.exit(1);
+}
 
 const ids = new Set(Object.values(aliasData).flatMap((g) => Object.values(g as Record<string, { icons: string[] }>).flatMap((e) => e.icons)));
 const bad: string[] = [];

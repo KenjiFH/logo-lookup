@@ -3,9 +3,12 @@ import aliasData from "./aliases.json" with { type: "json" };
 import { iconify, iconifyIcon } from "./providers/iconify.js";
 import { thesvg } from "./providers/thesvg.js";
 import type { Icon, Provider, SearchResponse } from "./providers/types.js";
+import { validateAliases } from "./validateAliases.js";
 import { findAlias, flattenAliases, normalize, rankIcons, stripFiller, type AliasFile } from "./search.js";
 
-const aliases = aliasData as unknown as AliasFile; // JSON widens clouds to string[]; shape is tested.
+const problems = validateAliases(aliasData);
+if (problems.length) throw new Error(`Invalid aliases.json:\n${problems.join("\n")}`);
+const aliases = aliasData as unknown as AliasFile; // JSON widens clouds to string[]; checked above.
 
 /** Rejects after `ms`. The work itself keeps running, so a cached load can still finish. */
 function withDeadline<T>(work: Promise<T>, ms: number): Promise<T> {

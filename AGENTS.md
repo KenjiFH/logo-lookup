@@ -45,6 +45,7 @@ Guidance for AI coding agents working in this repo. Read this first.
     index.ts            # Hono app, routes, static serving
     providers/          # one file per provider, shared Provider interface
     search.ts           # alias resolution + fuzzy search + ranking
+    validateAliases.ts  # rules for aliases.json, used at startup, in tests and check:aliases
     aliases.json        # shorthand -> service and exact icon ids, grouped aws/azure/gcp/multi
   web/
     index.html

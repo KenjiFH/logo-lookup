@@ -1,5 +1,6 @@
 import { memoize } from "./cache.js";
 import { get } from "./fetch.js";
+import { assertSvg } from "./svg.js";
 import type { Icon, Provider } from "./types.js";
 
 const BASE = "https://api.iconify.design";
@@ -34,7 +35,7 @@ const loadSvg = memoize(async (slug: string) => {
   const response = await get(`${BASE}/${prefix}/${name}.svg?height=none`);
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Iconify returned ${response.status}`);
-  return new Uint8Array(await response.arrayBuffer());
+  return assertSvg(new Uint8Array(await response.arrayBuffer()));
 });
 
 export const iconify: Provider = {

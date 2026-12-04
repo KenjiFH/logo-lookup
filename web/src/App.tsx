@@ -5,6 +5,7 @@ import { fetchSearch, useSearch } from "./useSearch";
 
 const EXAMPLES = ["aks", "eks", "gke", "s3", "cosmos", "lb"];
 const CLOUD_NAMES = { aws: "AWS", azure: "Azure", gcp: "GCP" } as const;
+const SOURCE_NAMES = { thesvg: "thesvg", iconify: "Iconify" } as const;
 
 interface Feedback {
   kind: "copied" | "error";
@@ -224,6 +225,7 @@ export function App() {
             <span className="meta">
               {icon.cloud ? CLOUD_NAMES[icon.cloud] : "Generic"} · {icon.license}
             </span>
+            <span className="meta">from {SOURCE_NAMES[icon.provider]}</span>
             {feedback?.kind === "copied" && feedback.iconId === icon.id && (
               <span className="badge">Copied</span>
             )}

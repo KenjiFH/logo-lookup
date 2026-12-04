@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Cloud, Icon } from "./providers/types.js";
-import { flattenAliases, normalize, rankIcons, type AliasFile } from "./search.js";
+import { flattenAliases, rankIcons, type AliasFile } from "./search.js";
+import { validateAliases } from "./validateAliases.js";
 
 const raw = readFileSync(new URL("./aliases.json", import.meta.url), "utf8");
 const aliases = JSON.parse(raw) as AliasFile;
@@ -20,8 +21,8 @@ const catalog: Icon[] = [...new Set(entries.flatMap(([, e]) => e.icons))].map((i
 const ids = (q: string) => rankIcons(q, catalog, aliases).results.map((i) => i.id);
 
 describe("aliases.json schema", () => {
-  it("has exactly the four groups", () => {
-    expect(Object.keys(aliases)).toEqual(["aws", "azure", "gcp", "multi"]);
+  it("passes the shared validation", () => {
+    expect(validateAliases(aliases)).toEqual([]);
   });
 
   it("has no duplicate keys, in the raw file or across groups", () => {
@@ -31,23 +32,9 @@ describe("aliases.json schema", () => {
     expect(new Set(written).size).toBe(written.length);
   });
 
-  it.each(groups)("keeps %s keys normalized and sorted", (_, group) => {
+  it.each(groups)("keeps %s keys sorted", (_, group) => {
     const keys = Object.keys(group);
     expect(keys).toEqual([...keys].sort());
-    for (const key of keys) expect(normalize(key)).toBe(key);
-  });
-
-  it.each(entries)("has a well-formed entry for %s", (_, entry) => {
-    expect(Object.keys(entry).sort()).toEqual(["clouds", "icons", "service"]);
-    expect(entry.service).not.toBe("");
-    for (const cloud of entry.clouds) expect(clouds).toContain(cloud);
-    expect(entry.icons.length).toBeGreaterThan(0);
-    expect(new Set(entry.icons).size).toBe(entry.icons.length);
-    for (const id of entry.icons) expect(id).toMatch(/^(thesvg:[a-z0-9-]+|iconify:(logos|devicon):[a-z0-9-]+)$/);
-  });
-
-  it.each(groups.filter(([name]) => name !== "multi"))("keeps %s entries to that cloud", (name, group) => {
-    for (const entry of Object.values(group)) expect(entry.clouds).toEqual([name]);
   });
 });
 

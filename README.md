@@ -65,6 +65,7 @@ No icons are stored in this repo. The server fetches and caches them in memory.
 
 ## Known limits
 
+- Upstream data is checked: invalid index entries are skipped, non-SVG responses are refused, and an invalid `aliases.json` stops the server with a list of problems.
 - Weak matches are hidden when strong ones exist, so a partial word inside a longer name may not appear. Flags and sign-in badges are not searchable.
 - Search gives each source 3s, then shows a warning and Retry. Copying a single icon can still take up to 16s if the source is not responding.
 - Paste into Excalidraw and Figma/FigJam is untested. See `docs/spike-clipboard.md`.
