@@ -129,6 +129,17 @@ button {
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
+/* The "+ more" tile: same footprint as an icon tile, so arrow keys move through it naturally. */
+.tile.more {
+  justify-content: center;
+  border-style: dashed;
+}
+
+.plus {
+  font-size: 2rem;
+  line-height: 56px;
+}
+
 .tile[aria-selected="true"] {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent);

@@ -15,7 +15,7 @@ Production build: `npm run build && npm start`, then http://localhost:8080.
 
 Checks: `npm run typecheck`, `npm run lint`, `npm test`. `npm run check:aliases` also downloads every alias target to confirm it exists (needs network).
 
-Keys: arrows to select, Enter or click to copy as an image (PNG), Shift+Enter or Shift+click to copy the SVG code, Esc to clear.
+Keys: arrows to select, Enter or click to copy as an image (PNG), Shift+Enter or Shift+click to copy the SVG code, Esc to clear. The top 5 results show first (all alias matches if there are more); select the "+ N more" tile and press Enter, or click it, to show the rest.
 
 ## Environment variables
 

@@ -7,6 +7,8 @@ const EXAMPLES = ["aks", "eks", "gke", "s3", "cosmos", "lb"];
 const CLOUD_NAMES = { aws: "AWS", azure: "Azure", gcp: "GCP" } as const;
 /** Results downloaded and rendered ahead of a copy. The rest are when selected or hovered. */
 const PREFETCH_COUNT = 4;
+/** Tiles shown before the "+ more" tile, so the top results' images load first. */
+const INITIAL_COUNT = 5;
 const SOURCE_NAMES = { thesvg: "thesvg", iconify: "Iconify" } as const;
 const AS: Record<CopyFormat, string> = { image: "as an image", svg: "as SVG code" };
 
@@ -32,6 +34,7 @@ export function App() {
   const [input, setInput] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [selected, setSelected] = useState(0);
+  const [expanded, setExpanded] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>();
   const inputRef = useRef<HTMLInputElement>(null);
   const gridRef = useRef<HTMLUListElement>(null);
@@ -42,15 +45,23 @@ export function App() {
   /** False while the shown results belong to an earlier query. */
   const fresh = query !== "" && search.query === query;
   const results = query ? (search.data?.results ?? []) : [];
+  const bestCount = search.data?.bestCount ?? 0;
+  // Every alias target stays visible, even past INITIAL_COUNT.
+  const shownCount = expanded ? results.length : Math.min(results.length, Math.max(INITIAL_COUNT, bestCount));
+  const hiddenCount = results.length - shownCount;
+  /** The "+ more" tile sits at index shownCount, after the shown icons. */
+  const onMoreTile = hiddenCount > 0 && selected === shownCount;
+  const lastIndex = hiddenCount > 0 ? shownCount : shownCount - 1;
 
   useEffect(() => inputRef.current?.focus(), []);
 
   useEffect(() => {
     setSelected(0);
+    setExpanded(false);
     search.data?.results.slice(0, PREFETCH_COUNT).forEach((icon) => prefetchIcon(icon.svgUrl));
   }, [search.data]);
 
-  const selectedUrl = results[selected]?.svgUrl;
+  const selectedUrl = selected < shownCount ? results[selected]?.svgUrl : undefined;
   useEffect(() => {
     if (selectedUrl) prefetchIcon(selectedUrl);
   }, [selectedUrl]);
@@ -68,6 +79,7 @@ export function App() {
   function changeQuery(value: string) {
     setInput(value);
     setSelected(0);
+    setExpanded(false);
     setFeedback(undefined);
     inputRef.current?.focus();
   }
@@ -117,6 +129,11 @@ export function App() {
       event.preventDefault();
       // Never copy a result that belongs to a previous query.
       if (event.repeat || !query) return;
+      if (fresh && onMoreTile) {
+        // The selection stays put and lands on the first newly shown icon.
+        setExpanded(true);
+        return;
+      }
       const format: CopyFormat = event.shiftKey ? "svg" : "image";
       const icon = fresh ? results[selected] : undefined;
       if (icon) void copy(icon, format);
@@ -132,7 +149,7 @@ export function App() {
 
     const grid = gridRef.current;
     if (!fresh || !grid || results.length === 0) return;
-    const last = results.length - 1;
+    const last = lastIndex;
     const columns = columnCount(grid);
     const field = event.currentTarget;
     // Left/Right edit the text unless the caret is at the end of it.
@@ -156,7 +173,6 @@ export function App() {
     setSelected(next);
   }
 
-  const bestCount = search.data?.bestCount ?? 0;
   const warnings = fresh ? (search.data?.warnings ?? []) : [];
   const suggestions = fresh ? (search.data?.suggestions ?? []) : [];
   const empty = fresh && search.data !== undefined && results.length === 0 && warnings.length === 0;
@@ -181,7 +197,7 @@ export function App() {
           aria-label="Search icons"
           aria-expanded={results.length > 0}
           aria-controls="results"
-          aria-activedescendant={results[selected] ? `result-${selected}` : undefined}
+          aria-activedescendant={fresh && selected <= lastIndex ? `result-${selected}` : undefined}
         />
         <p className="hint">Arrows to select, Enter or click to copy as an image, add Shift for SVG code, Esc to clear.</p>
         <p className={`feedback ${feedback?.kind ?? ""}`} role="status">
@@ -218,7 +234,7 @@ export function App() {
       {suggestions.length > 0 && warnings.length === 0 && <Chips label="Did you mean" terms={suggestions} onPick={changeQuery} />}
 
       <ul id="results" ref={gridRef} className={fresh ? "grid" : "grid stale"} role="listbox">
-        {results.map((icon, index) => (
+        {results.slice(0, shownCount).map((icon, index) => (
           <li
             key={icon.id}
             id={`result-${index}`}
@@ -243,6 +259,22 @@ export function App() {
             )}
           </li>
         ))}
+        {hiddenCount > 0 && (
+          <li
+            id={`result-${shownCount}`}
+            role="option"
+            aria-selected={onMoreTile}
+            className="tile more"
+            title="Show the remaining results"
+            onClick={() => {
+              setSelected(shownCount);
+              setExpanded(true);
+            }}
+          >
+            <span className="plus" aria-hidden="true">+</span>
+            <span className="title">{hiddenCount} more</span>
+          </li>
+        )}
       </ul>
     </main>
   );

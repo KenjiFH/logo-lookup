@@ -177,3 +177,16 @@ export async function copyIconWhenKnown(url: Promise<string>, format: CopyFormat
   if (!canWriteItems()) throw new Error("Still searching. Press Enter again.");
   return navigator.clipboard.write([itemFor(url.then(load), format)]);
 }
+
+/** For the dev-only iconCaches() console helper. */
+export function iconCacheStats(): string {
+  const entries = [...cache.values()];
+  const downloading = entries.filter((e) => e.text === undefined).length;
+  const pngs = entries.flatMap((e) => (e.png ? [e.png] : []));
+  const rendering = entries.filter((e) => e.pngPromise && !e.png).length;
+  const megabytes = (pngs.reduce((sum, png) => sum + png.size, 0) / 1e6).toFixed(2);
+  return (
+    `svg: ${cache.size}/${MAX_ENTRIES} icons (${downloading} still downloading), ` +
+    `png: ${pngs.length} rendered (${rendering} in progress), ${megabytes} MB`
+  );
+}
