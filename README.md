@@ -1,6 +1,6 @@
 # IconLookup (demo)
 
-Type a shorthand like `aks`, press Enter, and the icon's SVG markup is on your clipboard.
+Type a shorthand like `aks`, press Enter, and the icon is on your clipboard as an image, ready to paste into a diagram.
 
 ## Run
 
@@ -15,7 +15,7 @@ Production build: `npm run build && npm start`, then http://localhost:8080.
 
 Checks: `npm run typecheck`, `npm run lint`, `npm test`. `npm run check:aliases` also downloads every alias target to confirm it exists (needs network).
 
-Keys: arrows to select, Enter or click to copy, Esc to clear.
+Keys: arrows to select, Enter or click to copy as an image (PNG), Shift+Enter or Shift+click to copy the SVG code, Esc to clear.
 
 ## Environment variables
 
@@ -56,7 +56,8 @@ No icons are stored in this repo. The server fetches and caches them in memory.
 - **Azure label conflict:** [Microsoft's terms](https://learn.microsoft.com/en-us/azure/architecture/icons/) permit these icons in architecture diagrams, training material and documentation only, and forbid cropping, flipping, rotating or distorting them. Do not rely on the "MIT" label.
 - thesvg is a third-party mirror and may lag the vendors' current sets. It was not compared byte for byte with the vendor downloads.
 - Iconify serves its own processed copy of an icon, not the original file. We request `?height=none` and pass the response through.
-- Copying removes a leading XML declaration (present on most AWS icons); the drawing is untouched. AWS icons are labelled CC BY-ND, so include this in any license review.
+- The image copy is a 512 px PNG (longest side) with a transparent background, drawn in the browser from the unmodified SVG, similar to a browser's "Copy image" (which also adds HTML; the app copies the PNG alone). It is pixels, not vectors: use Shift+Enter where editable vectors matter.
+- Copying the SVG code removes a leading XML declaration (present on most AWS icons); the drawing is untouched. AWS icons are labelled CC BY-ND, so include this in any license review.
 - Trademarks belong to their owners. Review all terms before any use beyond this demo.
 
 ## Measuring speed
@@ -72,6 +73,6 @@ No icons are stored in this repo. The server fetches and caches them in memory.
 - Upstream data is checked: invalid index entries are skipped, non-SVG responses are refused, and an invalid `aliases.json` stops the server with a list of problems.
 - Weak matches are hidden when strong ones exist, so a partial word inside a longer name may not appear. Flags and sign-in badges are not searchable.
 - Search gives each source 3s, then shows a warning and Retry. Copying a single icon can still take up to 16s if the source is not responding.
-- Paste into Excalidraw and Figma/FigJam is untested. See `docs/spike-clipboard.md`.
-- Only SVG markup is copied, as `text/plain`.
+- Pasting the image copy into Excalidraw, Figma/FigJam and draw.io is untested. See `docs/spike-clipboard.md`.
+- The image copy needs a browser that can write images to the clipboard; otherwise the app says so and Shift+Enter still copies the code.
 - No icon found for Microsoft Entra ID or Azure Container Apps as a service.

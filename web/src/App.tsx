@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import type { Icon } from "../../server/providers/types";
-import { copySvg, copySvgWhenKnown, prefetchSvg } from "./clipboard";
+import { copyIcon, copyIconWhenKnown, prefetchIcon, type CopyFormat } from "./clipboard";
 import { fetchSearch, useSearch } from "./useSearch";
 
 const EXAMPLES = ["aks", "eks", "gke", "s3", "cosmos", "lb"];
 const CLOUD_NAMES = { aws: "AWS", azure: "Azure", gcp: "GCP" } as const;
-/** Results fetched ahead of a copy. The rest are fetched when selected or hovered. */
+/** Results downloaded and rendered ahead of a copy. The rest are when selected or hovered. */
 const PREFETCH_COUNT = 4;
 const SOURCE_NAMES = { thesvg: "thesvg", iconify: "Iconify" } as const;
+const AS: Record<CopyFormat, string> = { image: "as an image", svg: "as SVG code" };
 
 interface Feedback {
   kind: "copied" | "error";
@@ -46,12 +47,12 @@ export function App() {
 
   useEffect(() => {
     setSelected(0);
-    search.data?.results.slice(0, PREFETCH_COUNT).forEach((icon) => prefetchSvg(icon.svgUrl));
+    search.data?.results.slice(0, PREFETCH_COUNT).forEach((icon) => prefetchIcon(icon.svgUrl));
   }, [search.data]);
 
   const selectedUrl = results[selected]?.svgUrl;
   useEffect(() => {
-    if (selectedUrl) prefetchSvg(selectedUrl);
+    if (selectedUrl) prefetchIcon(selectedUrl);
   }, [selectedUrl]);
 
   useEffect(() => {
@@ -71,14 +72,14 @@ export function App() {
     inputRef.current?.focus();
   }
 
-  async function copy(icon: Icon) {
+  async function copy(icon: Icon, format: CopyFormat) {
     // Only the latest copy may report back.
     const id = ++copyCount.current;
     setFeedback(undefined);
     try {
-      await copySvg(icon.svgUrl);
+      await copyIcon(icon.svgUrl, format);
       if (id !== copyCount.current) return;
-      setFeedback({ kind: "copied", message: `Copied ${icon.title} as SVG markup`, iconId: icon.id });
+      setFeedback({ kind: "copied", message: `Copied ${icon.title} ${AS[format]}`, iconId: icon.id });
     } catch (error) {
       if (id !== copyCount.current) return;
       const reason = error instanceof Error ? error.message : "The browser refused the write.";
@@ -87,7 +88,7 @@ export function App() {
   }
 
   /** Enter pressed before results arrived: copy the top result of the current query. */
-  async function copyTopResult() {
+  async function copyTopResult(format: CopyFormat) {
     const id = ++copyCount.current;
     setFeedback(undefined);
     let found: Icon | undefined;
@@ -98,9 +99,9 @@ export function App() {
     });
     url.catch(() => {}); // Reported through the copy below.
     try {
-      await copySvgWhenKnown(url);
+      await copyIconWhenKnown(url, format);
       if (id !== copyCount.current || !found) return;
-      setFeedback({ kind: "copied", message: `Copied ${found.title} as SVG markup`, iconId: found.id });
+      setFeedback({ kind: "copied", message: `Copied ${found.title} ${AS[format]}`, iconId: found.id });
     } catch (error) {
       if (id !== copyCount.current) return;
       const reason = error instanceof Error ? error.message : "The browser refused the write.";
@@ -110,19 +111,22 @@ export function App() {
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.nativeEvent.isComposing) return;
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (event.key === "Escape") {
-      event.preventDefault();
-      changeQuery("");
-      return;
-    }
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    // Enter copies an image; Shift+Enter copies the SVG code.
     if (event.key === "Enter") {
       event.preventDefault();
       // Never copy a result that belongs to a previous query.
       if (event.repeat || !query) return;
+      const format: CopyFormat = event.shiftKey ? "svg" : "image";
       const icon = fresh ? results[selected] : undefined;
-      if (icon) void copy(icon);
-      else if (!fresh) void copyTopResult();
+      if (icon) void copy(icon, format);
+      else if (!fresh) void copyTopResult(format);
+      return;
+    }
+    if (event.shiftKey) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      changeQuery("");
       return;
     }
 
@@ -179,7 +183,7 @@ export function App() {
           aria-controls="results"
           aria-activedescendant={results[selected] ? `result-${selected}` : undefined}
         />
-        <p className="hint">Arrows to select, Enter or click to copy, Esc to clear.</p>
+        <p className="hint">Arrows to select, Enter or click to copy as an image, add Shift for SVG code, Esc to clear.</p>
         <p className={`feedback ${feedback?.kind ?? ""}`} role="status">
           {feedback?.message ?? (query && !fresh ? "Searching..." : "")}
         </p>
@@ -222,10 +226,10 @@ export function App() {
             aria-selected={index === selected}
             className={index < bestCount ? "tile best" : "tile"}
             title={`Copy ${icon.title}`}
-            onMouseEnter={() => prefetchSvg(icon.svgUrl)}
-            onClick={() => {
+            onMouseEnter={() => prefetchIcon(icon.svgUrl)}
+            onClick={(event) => {
               setSelected(index);
-              void copy(icon);
+              void copy(icon, event.shiftKey ? "svg" : "image");
             }}
           >
             <img loading="lazy" src={icon.svgUrl} alt="" />

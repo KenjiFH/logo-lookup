@@ -21,7 +21,7 @@
 <div id="status">Loading icons...</div>
 <div id="icons"></div>
 <h2>Clipboard inspector (optional)</h2>
-<div id="paste" tabindex="0">Click here, then press Cmd+V to see what is on the clipboard.</div>
+<div id="paste" tabindex="0">Click here, then press Cmd+V to see what is on the clipboard. Try it after "Copy image" on a Google Images result too, to compare.</div>
 <div id="inspect"></div>
 
 <script>
@@ -72,6 +72,15 @@ async function renderPng(svg) {
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+function dataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
 }
 
 // write() is called directly in the click handler, with no await before it.
@@ -126,6 +135,32 @@ async function addIcon([name, url], section) {
       info.textContent += ' | PNG ' + png.info;
       addButton(buttons, '3: PNG', name, () =>
         navigator.clipboard.write([new ClipboardItem({ 'image/png': png.blob })]));
+
+      // Combinations: one item, several formats. The target picks which one to read.
+      const pngSvgButton = addButton(buttons, '4: PNG + image/svg+xml', name, () =>
+        navigator.clipboard.write([new ClipboardItem({
+          'image/png': png.blob,
+          'image/svg+xml': new Blob([svg], { type: 'image/svg+xml' }),
+        })]));
+      if (!svgSupported) {
+        pngSvgButton.disabled = true;
+        pngSvgButton.textContent += ' (not supported)';
+      }
+
+      // Closest to a browser's "Copy image": the pixels plus an <img> in HTML.
+      const html = '<img src="' + await dataUrl(png.blob) + '">';
+      addButton(buttons, '5: PNG + text/html', name, () =>
+        navigator.clipboard.write([new ClipboardItem({
+          'image/png': png.blob,
+          'text/html': new Blob([html], { type: 'text/html' }),
+        })]));
+
+      // Shows whether a target prefers the text when an image is also there.
+      addButton(buttons, '6: PNG + text/plain', name, () =>
+        navigator.clipboard.write([new ClipboardItem({
+          'image/png': png.blob,
+          'text/plain': new Blob([svg], { type: 'text/plain' }),
+        })]));
     } catch (e) {
       info.textContent += ' | PNG render FAILED: ' + e.message;
     }
@@ -150,6 +185,8 @@ document.getElementById('paste').addEventListener('paste', event => {
       (sources.has(text) ? 'identical to ' + sources.get(text) : 'NOT identical to any source') +
       '\n' + text.slice(0, 200);
   }
+  const html = data.getData('text/html');
+  if (html) out += '\ntext/html: ' + html.length + ' characters\n' + html.slice(0, 200);
   for (const file of data.files) out += '\nFile: ' + file.type + ', ' + file.size + ' bytes';
   document.getElementById('inspect').textContent = out;
 });
