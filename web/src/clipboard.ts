@@ -12,6 +12,7 @@ const MAX_ENTRIES = 100;
 const CANNOT_DRAW = "The browser could not draw the icon.";
 
 interface Entry {
+  url: string;
   /** SVG markup minus any XML declaration, once downloaded. */
   text?: string;
   promise: Promise<string>;
@@ -22,21 +23,37 @@ interface Entry {
 
 const cache = new Map<string, Entry>();
 
+/** Dev-only cache and timing log (Chrome: set the console level to Verbose). Removed from builds. */
+const debug = import.meta.env.DEV
+  ? (url: string, message: string) => console.debug(`[clipboard] ${url.split("/").pop()}: ${message}`)
+  : () => {};
+
 function load(url: string): Entry {
   const cached = cache.get(url);
-  if (cached) return cached;
+  if (cached) {
+    debug(url, `SVG cache hit (${cached.text === undefined ? "still downloading" : "ready"})`);
+    return cached;
+  }
 
+  debug(url, "SVG cache miss, downloading");
+  const started = performance.now();
   const entry: Entry = {
+    url,
     promise: fetch(url).then(async (response) => {
       if (!response.ok) throw new Error(`Could not download the icon (HTTP ${response.status}).`);
       const text = forClipboard(await response.text());
       entry.text = text;
+      debug(url, `SVG downloaded in ${Math.round(performance.now() - started)} ms`);
       return text;
     }),
   };
   cache.set(url, entry);
   // Drop the oldest; it is simply fetched and rendered again if needed.
-  if (cache.size > MAX_ENTRIES) cache.delete(cache.keys().next().value as string);
+  if (cache.size > MAX_ENTRIES) {
+    const oldest = cache.keys().next().value as string;
+    cache.delete(oldest);
+    debug(oldest, "evicted");
+  }
   // Forget failures so the next attempt fetches again.
   entry.promise.catch(() => {
     if (cache.get(url) === entry) cache.delete(url);
@@ -47,7 +64,19 @@ function load(url: string): Entry {
 /** Starts the PNG render once, and remembers the result. */
 function pngOf(entry: Entry): Promise<Blob> {
   if (!entry.pngPromise) {
-    const promise = entry.promise.then(renderPng);
+    const promise = entry.promise.then((svg) => {
+      const started = performance.now();
+      return renderPng(svg).then(
+        (blob) => {
+          debug(entry.url, `PNG rendered in ${Math.round(performance.now() - started)} ms (${blob.size} bytes)`);
+          return blob;
+        },
+        (error: unknown) => {
+          debug(entry.url, `PNG render failed after ${Math.round(performance.now() - started)} ms`);
+          throw error;
+        },
+      );
+    });
     entry.pngPromise = promise;
     promise.then(
       (blob) => (entry.png = blob),
@@ -129,6 +158,7 @@ export async function copyIcon(url: string, format: CopyFormat): Promise<void> {
 
   if (format === "image") {
     // A ready Blob is written as is; otherwise the clipboard waits for the render.
+    debug(url, entry.png ? "copy: PNG cache hit" : "copy: PNG not ready, clipboard waits for it");
     if (entry.png) return navigator.clipboard.write([new ClipboardItem({ "image/png": entry.png })]);
     return navigator.clipboard.write([itemFor(Promise.resolve(entry), "image")]);
   }
