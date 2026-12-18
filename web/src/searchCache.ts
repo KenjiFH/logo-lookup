@@ -14,3 +14,8 @@ export function remember(query: string, data: SearchResponse): void {
   entries.set(query, data);
   if (entries.size > MAX_ENTRIES) entries.delete(entries.keys().next().value as string);
 }
+
+/** For the dev-only iconCaches() console helper. */
+export function searchCacheStats(): string {
+  return `search: ${entries.size}/${MAX_ENTRIES} queries`;
+}
